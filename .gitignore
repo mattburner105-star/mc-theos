@@ -1,0 +1,11 @@
+# Theos build files (generated during build)
+.theos/
+obj/
+packages/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,61 @@
+name: Build Mission Control IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Theos
+        run: |
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+
+      - name: Install dependencies
+        run: |
+          brew install ldid
+
+      - name: Build
+        env:
+          THEOS: $HOME/theos
+        run: |
+          cd $GITHUB_WORKSPACE
+          make clean
+          make package
+
+      - name: Find and rename IPA
+        run: |
+          # Theos creates a .deb, we need to convert to .ipa for sideloading
+          DEB_FILE=$(find .theos/_/ -name "*.deb" | head -1)
+          echo "Found deb: $DEB_FILE"
+          
+          # Extract the app from the deb
+          mkdir -p /tmp/ipa-build
+          dpkg-deb -x "$DEB_FILE" /tmp/ipa-build
+          
+          # Find the .app directory
+          APP_PATH=$(find /tmp/ipa-build -name "*.app" -type d | head -1)
+          echo "Found app: $APP_PATH"
+          
+          # Create IPA structure
+          mkdir -p /tmp/MissionControl-ipa/Payload
+          cp -R "$APP_PATH" /tmp/MissionControl-ipa/Payload/
+          
+          # Create the .ipa
+          cd /tmp/MissionControl-ipa
+          zip -r "$GITHUB_WORKSPACE/MissionControl.ipa" Payload/
+          
+          echo "IPA created: $GITHUB_WORKSPACE/MissionControl.ipa"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MissionControl-ipa
+          path: MissionControl.ipa
+          retention-days: 90

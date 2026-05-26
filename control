@@ -1,0 +1,9 @@
+Package: com.openclaw.missioncontrol
+Name: MissionControl
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Mission Control dashboard app
+Maintainer: Matthew
+Author: Matthew
+Section: Utilities
+Depends: mobilesubstrate
